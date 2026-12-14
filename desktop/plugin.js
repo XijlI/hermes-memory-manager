@@ -43,6 +43,22 @@ function fmtChars(n) {
   return Number(n || 0).toLocaleString('en-US');
 }
 
+// A unified package's Desktop half is app-wide, but its backend only runs in
+// profiles where the plugin is enabled: the gateway answers such a request with
+// 404 "plugin 'memory-manager' is not enabled in this profile".
+const NOT_ENABLED_HERE_RE = /not enabled in this profile/i;
+
+function isNotEnabledHere(err) {
+  return NOT_ENABLED_HERE_RE.test(errorText(err));
+}
+
+function notEnabledHereText(profile) {
+  const name = profile || 'default';
+  return 'Memory Manager is not enabled in this profile. The Desktop page is app-wide, but its backend only runs in '
+    + 'profiles where the plugin is enabled — turn it on for this profile in Capabilities → Plugins, or run '
+    + `"hermes -p ${name} plugins enable memory-manager". Each profile edits its own memory files and learned skills.`;
+}
+
 function fmtTime(value) {
   if (value === null || value === undefined || value === '') return '—';
   const d = typeof value === 'number' ? new Date(value * 1000) : new Date(value);
@@ -125,6 +141,7 @@ const MEMORY_TABS = [
 
 function MemoryTab({ useRead, api }) {
   const overview = useRead('/memory');
+  const profile = useValue(host.state.profile) || 'default';
   const [target, setTarget] = useState('memory');
 
   if (overview.isPending) {
@@ -134,9 +151,10 @@ function MemoryTab({ useRead, api }) {
     ] });
   }
   if (overview.isError) {
+    const disabled = isNotEnabledHere(overview.error);
     return jsx(ErrorState, {
-      title: 'Memory unavailable',
-      description: errorText(overview.error),
+      title: disabled ? 'Not enabled in this profile' : 'Memory unavailable',
+      description: disabled ? notEnabledHereText(profile) : errorText(overview.error),
       children: action('Retry', () => overview.refetch()),
     });
   }
@@ -145,7 +163,7 @@ function MemoryTab({ useRead, api }) {
 
   return jsxs('div', { className: 'space-y-3', children: [
     overview.data.provider
-      ? jsx(Notice, { tone: 'warn', children:
+      ? jsx(Notice, { key: 'provider', tone: 'warn', children:
           `This profile has an external memory provider configured ("${overview.data.provider}"). ` +
           'MEMORY.md / USER.md are still editable here, but that provider may not read them as the source of truth.' })
       : null,
@@ -453,6 +471,7 @@ function SkillsTab({ useRead, api }) {
   const pendingSelectRef = useRef(null);
 
   const list = useRead(`/skills?archived=${showArchived ? 1 : 0}`);
+  const profile = useValue(host.state.profile) || 'default';
   const rows = list.data ? list.data.skills || [] : [];
   const archivedCount = list.data && typeof list.data.archived_count === 'number'
     ? list.data.archived_count
@@ -531,7 +550,11 @@ function SkillsTab({ useRead, api }) {
       : null,
 
     list.isError
-      ? jsx(ErrorState, { title: 'Skills unavailable', description: errorText(list.error), children: action('Retry', () => list.refetch()) })
+      ? jsx(ErrorState, {
+          title: isNotEnabledHere(list.error) ? 'Not enabled in this profile' : 'Skills unavailable',
+          description: isNotEnabledHere(list.error) ? notEnabledHereText(profile) : errorText(list.error),
+          children: action('Retry', () => list.refetch()),
+        })
       : jsxs('div', { className: 'flex flex-wrap gap-3', style: { alignItems: 'flex-start' }, children: [
           jsx('div', {
             className: 'rounded-md border overflow-hidden shrink-0',

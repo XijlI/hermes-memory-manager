@@ -383,3 +383,19 @@ test('learned skills: list, open, edit file, new skill, archive toggle/restore',
     assert.ok(calls.some(c => c.method === 'POST' && c.path === '/skills/archive' && c.body.dir === 'cat/alpha'));
   } finally { await page.close(); }
 });
+
+test('a profile without the agent half enabled shows guidance instead of entries', async () => {
+  // What the gateway answers when the focused profile has not enabled the plugin.
+  const rest = async path => {
+    throw new Error(`HTTP 404: {"detail":"plugin 'memory-manager' is not enabled in this profile"} (GET ${path})`);
+  };
+  const page = await mount(rest);
+  try {
+    await settle(() => host.state.profile.set('research'));
+    assert.match(text(), /Not enabled in this profile/);
+    assert.match(text(), /hermes -p research plugins enable memory-manager/);
+    await click('Learned skills', 1);
+    assert.match(text(), /Not enabled in this profile/);
+    assert.match(text(), /hermes -p research plugins enable memory-manager/);
+  } finally { await page.close(); }
+});

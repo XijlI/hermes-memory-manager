@@ -30,6 +30,25 @@ hermes plugins install XijlI/hermes-memory-manager --enable
 
 Then in Hermes Desktop: ⌘K → **Reload desktop plugins**, open **Capabilities → Plugins**, and switch **Memory Manager → Desktop** on (a unified package's desktop half is opt-in). The rail then shows a notebook icon below Artifacts, and ⌘K → **Open Memory Manager** opens the page.
 
+## Profiles
+
+The two halves have different scopes:
+
+- The **agent half** (the REST backend) is installed and enabled **per profile**, under `<profile>/plugins/memory-manager/`. A request from the page runs only where the plugin is enabled in the profile the Desktop window is focused on; otherwise the gateway answers 404 and the page says the plugin is not enabled in that profile.
+- The **desktop half** (`desktop/plugin.js`) is **app-wide**: Hermes Desktop copies it once to `<root>/desktop-plugins/memory-manager/` (with a `.hermes-package.json` marker), so the page, the rail entry and the ⌘K command appear in every profile once you switch **Memory Manager → Desktop** on.
+
+Each profile reads and writes only its own files — `$HERMES_HOME/memories/`, `$HERMES_HOME/skills/` and `$HERMES_HOME/plugin-data/memory-manager/` for the focused profile (the built-in `default` profile lives at the Hermes root, `%LOCALAPPDATA%\hermes` on Windows / `~/.hermes` elsewhere; named profiles live under `profiles/<name>`, one directory deeper). Switching the focused profile in Desktop re-queries the page against that profile.
+
+To use the page in another profile, install or enable the plugin there too:
+
+```bash
+hermes -p <profile> plugins install XijlI/hermes-memory-manager --enable
+# already present in that profile's plugins folder:
+hermes -p <profile> plugins enable memory-manager
+```
+
+`-p default` selects the built-in profile (the Hermes root). In Desktop, **Capabilities → Plugins** has the same switch per profile.
+
 ## Disclosure (what it reads and writes)
 
 No network calls, no shell commands, no credentials, no telemetry, no background processes, and it registers no tools or hooks. Everything below happens only in the active profile's own Hermes home, and only on your click in the page:
@@ -51,6 +70,8 @@ memory-manager/
     core.py                 pure logic: memory store + learned-skill store
   desktop/
     plugin.js               Desktop page (plain ESM, jsx() from react/jsx-runtime)
+  docs/
+    screenshots/            README screenshots (memory.png, learned-skills.png)
   tests/
     test_core.py            unittest: core + API round-trips on a throwaway HERMES_HOME
     desktop.test.mjs        jsdom smoke test of the Desktop page (React + SDK shim)
