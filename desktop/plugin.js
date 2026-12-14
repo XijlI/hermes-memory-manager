@@ -428,7 +428,9 @@ function SkillRow({ row, active, onSelect }) {
     onClick: onSelect,
     'aria-pressed': active ? 'true' : 'false',
     className: 'w-full text-left rounded px-2 py-2 hover:bg-(--chrome-action-hover)',
-    style: active ? { background: 'var(--ui-bg-tertiary)' } : undefined,
+    style: active
+      ? { background: 'var(--ui-bg-tertiary)' }
+      : (row.archived ? { opacity: 0.78 } : undefined),
     children: [
       jsxs('div', { className: 'flex items-center gap-2', children: [
         jsx('span', { className: 'flex-1 min-w-0 truncate text-xs font-medium', children: row.name }),
@@ -452,6 +454,9 @@ function SkillsTab({ useRead, api }) {
 
   const list = useRead(`/skills?archived=${showArchived ? 1 : 0}`);
   const rows = list.data ? list.data.skills || [] : [];
+  const archivedCount = list.data && typeof list.data.archived_count === 'number'
+    ? list.data.archived_count
+    : rows.filter((r) => r.archived).length;
   const q = search.trim().toLowerCase();
   const filtered = q
     ? rows.filter((r) => `${r.name} ${r.description} ${r.category}`.toLowerCase().includes(q))
@@ -480,6 +485,22 @@ function SkillsTab({ useRead, api }) {
     api.invalidate();
   };
 
+  const items = [];
+  let archivedHeaderShown = false;
+  if (!list.isPending && !list.isError) {
+    for (const row of filtered) {
+      if (row.archived && !archivedHeaderShown) {
+        archivedHeaderShown = true;
+        items.push(jsx('div', {
+          className: 'px-2 pt-2 pb-0.5 text-[0.6875rem] uppercase tracking-wide',
+          style: MUTED,
+          children: `Archived (${archivedCount})`,
+        }, '__archived-header'));
+      }
+      items.push(jsx(SkillRow, { row, active: row.dir === selected, onSelect: () => selectRow(row.dir) }, row.dir));
+    }
+  }
+
   return jsxs('div', { className: 'space-y-3', children: [
     jsxs('div', { className: 'flex flex-wrap items-center gap-2', children: [
       jsx(SearchField, {
@@ -489,17 +510,25 @@ function SkillsTab({ useRead, api }) {
         onChange: setSearch,
         containerClassName: 'flex-1 min-w-48',
       }),
-      jsxs('label', { className: 'flex items-center gap-2 text-xs', style: SECONDARY, children: [
+      jsxs('label', { className: 'flex items-center gap-2 text-xs', style: SECONDARY, htmlFor: 'mm-show-archived', children: [
         jsx(Switch, {
+          id: 'mm-show-archived',
           checked: showArchived,
           onCheckedChange: (v) => setShowArchived(Boolean(v)),
           size: 'xs',
           'aria-label': 'Show archived skills',
         }),
-        'Show archived',
+        archivedCount > 0 ? `Show archived (${archivedCount})` : 'Show archived',
       ] }),
       jsx(Button, { type: 'button', onClick: () => setCreating(true), children: 'New skill' }),
     ] }),
+
+    showArchived && !list.isPending && !list.isError
+      ? jsx('div', { className: 'text-xs', style: MUTED, children:
+          archivedCount > 0
+            ? `Showing ${rows.length} skills, including ${archivedCount} archived from skills/.archive/ (listed at the end of the left column).`
+            : 'No archived skills in skills/.archive/.' })
+      : null,
 
     list.isError
       ? jsx(ErrorState, { title: 'Skills unavailable', description: errorText(list.error), children: action('Retry', () => list.refetch()) })
@@ -521,11 +550,7 @@ function SkillsTab({ useRead, api }) {
                         ? (showArchived ? 'No agent-created skills found in skills/ or .archive/.' : 'No agent-created skills in skills/. Flip "Show archived" to look in .archive/.')
                         : 'No skill matches your search.',
                     })
-                  : filtered.map((row) => jsx(SkillRow, {
-                      row,
-                      active: row.dir === selected,
-                      onSelect: () => selectRow(row.dir),
-                    }, row.dir)),
+                  : items,
             }),
           }),
           jsx('div', { className: 'flex-1 min-w-0', children:

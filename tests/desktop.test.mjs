@@ -232,7 +232,7 @@ test('learned skills: list, open, edit file, new skill, archive toggle/restore',
     const url = new URL(`http://x${path}`);
     if (url.pathname === '/skills' && method === 'GET') {
       const withArchived = url.searchParams.get('archived') === '1';
-      return { skills: withArchived ? [...skills, archivedGamma] : skills };
+      return { skills: withArchived ? [...skills, archivedGamma] : skills, archived_count: 1 };
     }
     if (url.pathname === '/skills/detail') return detailOf(url.searchParams.get('dir'));
     if (url.pathname === '/skills/file' && method === 'GET') {
@@ -360,8 +360,11 @@ test('learned skills: list, open, edit file, new skill, archive toggle/restore',
     // show archived → gamma appears, select it and restore
     const sw = rootNode.querySelector('button[role="switch"]');
     assert.ok(sw, 'show archived switch');
+    assert.match(text(), /Show archived \(1\)/);
     await click(sw, 2);
     assert.ok(calls.some(c => c.path === '/skills?archived=1'));
+    assert.match(text(), /Showing \d+ skills, including 1 archived/);
+    assert.match(text(), /Archived \(1\)/);
     assert.match(text(), /gamma/);
     await click(buttonWith('gamma'), 2);
     assert.match(text(), /skills\/\.archive\/gamma/);

@@ -621,6 +621,7 @@ def list_learned_skills(include_archived: bool = False) -> dict[str, Any]:
     usage = _load_usage()
     rows: list[dict[str, Any]] = []
     seen: set[str] = set()
+    archived_count = 0
     for skill_dir, rel, archived in _iter_skill_dirs():
         if rel in seen:
             continue
@@ -628,16 +629,20 @@ def list_learned_skills(include_archived: bool = False) -> dict[str, Any]:
         entry = _skill_entry(skill_dir, rel, archived, usage)
         if entry:
             rows.append(entry)
-    if include_archived:
-        for skill_dir, rel, archived in _iter_archive_dirs():
-            if rel in seen:
-                continue
-            seen.add(rel)
-            entry = _skill_entry(skill_dir, rel, archived, usage)
-            if entry:
-                rows.append(entry)
+    for skill_dir, rel, archived in _iter_archive_dirs():
+        if rel in seen:
+            continue
+        seen.add(rel)
+        entry = _skill_entry(skill_dir, rel, archived, usage)
+        if not entry:
+            continue
+        archived_count += 1
+        if include_archived:
+            rows.append(entry)
     rows.sort(key=lambda r: (r["archived"], r["name"].lower()))
-    return {"skills": rows}
+    # archived_count is always returned so the desktop switch can show how many
+    # archived skills exist before the user flips it on.
+    return {"skills": rows, "archived_count": archived_count}
 
 
 def _classify_file(data: bytes) -> tuple[bool, str]:
