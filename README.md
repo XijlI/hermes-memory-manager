@@ -7,6 +7,16 @@ A Hermes Desktop page for manually editing the two things the agent writes for i
 
 It is a **unified package**: the agent half (`plugin.yaml`, `__init__.py`, `dashboard/plugin_api.py`) exposes a REST backend at `/api/plugins/memory-manager/`, and the desktop half (`desktop/plugin.js`) contributes a route (`/memory-manager`), a sidebar nav entry ("Memory Manager") and a ⌘K command. `register()` registers **no tools or hooks** — the agent gets no write path through this plugin; the UI talks to the gatekept REST routes as the user.
 
+## Screenshots
+
+**Memory** — edit the built-in `MEMORY.md` / `USER.md` entry by entry, with the character gauge and the History dialog for restoring backups:
+
+![Memory Manager — Memory tab](docs/screenshots/memory.png)
+
+**Learned skills** — browse the skills Hermes created itself, edit `SKILL.md` and its support files with a live Markdown preview in Split mode:
+
+![Memory Manager — Learned skills tab](docs/screenshots/learned-skills.png)
+
 ## Install
 
 Requires Hermes >= 0.21 with the native Desktop app. The repository root is the plugin directory.
