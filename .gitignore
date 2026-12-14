@@ -1,0 +1,9 @@
+# Python bytecode (catalog rule 17: never commit .pyc)
+__pycache__/
+*.py[cod]
+
+# Test / build leftovers
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

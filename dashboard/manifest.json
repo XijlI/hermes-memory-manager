@@ -1,0 +1,9 @@
+{
+  "name": "memory-manager",
+  "label": "Memory Manager",
+  "description": "Edit the built-in memory files (MEMORY.md / USER.md) and agent-learned skills from Hermes Desktop.",
+  "icon": "NotebookEdit",
+  "version": "0.1.0",
+  "tab": { "hidden": true },
+  "api": "plugin_api.py"
+}

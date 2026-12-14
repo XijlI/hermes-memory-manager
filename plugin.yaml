@@ -1,0 +1,12 @@
+name: memory-manager
+version: 0.1.0
+description: "Desktop page for editing the built-in memory (MEMORY.md / USER.md) entry by entry and the agent-learned skills (SKILL.md + support files). Writes go straight to disk with backups; no in-chat approval, no agent tools or hooks."
+author: "XijlI"
+license: MIT
+homepage: https://github.com/XijlI/hermes-memory-manager
+requires_hermes: ">=0.21"
+tags: [desktop, memory, skills, editor]
+# UI-only plugin: dashboard/plugin_api.py exposes the REST backend for the Desktop
+# page in desktop/plugin.js. register() intentionally registers no tools or hooks.
+provides_tools: []
+provides_hooks: []

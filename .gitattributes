@@ -1,0 +1,9 @@
+# Keep sources LF in the repository and in working trees on every OS.
+* text=auto eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+*.js text eol=lf
+*.mjs text eol=lf
+*.json text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
