@@ -970,6 +970,8 @@ def archive_skill(rel: str) -> dict[str, Any]:
     if archived:
         raise CoreError("Skill is already archived.")
     head = _read_skill_head(skill_dir / "SKILL.md")
+    if not SKILL_NAME_RE.fullmatch(head["name"]):
+        raise CoreError(f"Invalid skill name {head['name']!r} in SKILL.md frontmatter.", 400)
     usage = _load_usage()
     rec = usage.get(head["name"])
     if not isinstance(rec, dict) or rec.get("created_by") not in LEARNED_PROVENANCE:
@@ -1004,6 +1006,8 @@ def restore_skill(rel: str) -> dict[str, Any]:
     if not archived:
         raise CoreError("Skill is not archived.")
     head = _read_skill_head(skill_dir / "SKILL.md")
+    if not SKILL_NAME_RE.fullmatch(head["name"]):
+        raise CoreError(f"Invalid skill name {head['name']!r} in SKILL.md frontmatter.", 400)
     dest = _skills_root() / head["name"]
     if dest.exists():
         raise CoreError(

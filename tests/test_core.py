@@ -307,6 +307,18 @@ class SkillTests(BaseCase):
         with self.assertRaises(self.core.CoreError):
             self.core.archive_skill("handmade")
 
+    def test_archive_restore_reject_traversal_names(self):
+        # frontmatter name is trusted for archive/restore destinations; a name
+        # with / or .. must be refused before any folder is moved.
+        for bad in ("../evil", "sub/evil"):
+            self.make_skill("cat/tricky", bad)
+            with self.assertRaises(self.core.CoreError) as ctx:
+                self.core.archive_skill("cat/tricky")
+            self.assertEqual(ctx.exception.status, 400)
+            self.assertTrue((self.home / "skills" / "cat" / "tricky" / "SKILL.md").is_file())
+            self.assertFalse((self.home / "skills" / "evil").exists())
+            self.assertFalse((self.home / "skills" / "sub").exists())
+
 
 class ApiTests(BaseCase):
     def setUp(self):
